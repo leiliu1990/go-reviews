@@ -1,23 +1,28 @@
 <meta charset="utf-8">
-<!-- viewport 不能省: 作为 Artifact 发布时平台会自带一个, 但产物也会被当独立页面打开
-     (GitHub Pages / 本地文件), 那时没有它 iOS 会按 980px 宽排版再整体缩到屏宽,
-     缩放比约 0.37 —— 字和棋盘都会小得没法看。 -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- charset 必须留在文档最前面。发布成 Artifact 时平台自带编码声明, 这行多余但无害;
-     而产物同样会被当本地文件直接打开 (微信发文件那条路), 那时没有任何编码声明,
-     浏览器只能猜 —— 中文 Windows 上会猜成 GBK, 中文全部乱码。
-     编码嗅探只扫文档前 1024 字节, 且不要求在文档头部区域内, 所以放这里就够。 -->
 <title>何操 vs 刘磊</title>
-<!-- 给微信/其他 IM 的链接卡片用: 爬虫不执行 JS, 只能读这些静态标签。
-     og:url 与 og:image 依赖最终发布地址, 由 publish.sh 在发布时注入。 -->
 <meta name="description" content="2026-11-12 · 中国规则 · 贴 7.5 目 · 包干 20 分 · 149 手 · 黑胜(中盘认输)；KataGo 分析：好手 130，缓手 12，失着 7；可逐手走、看推荐着点、试下后续手顺">
 <meta property="og:type" content="article">
 <meta property="og:title" content="何操 vs 刘磊">
 <meta property="og:description" content="2026-11-12 · 中国规则 · 贴 7.5 目 · 包干 20 分 · 149 手 · 黑胜(中盘认输)；KataGo 分析：好手 130，缓手 12，失着 7；可逐手走、看推荐着点、试下后续手顺">
 <meta property="og:site_name" content="围棋复盘">
 <meta property="og:url" content="https://leiliu1990.github.io/go-reviews/2026-11-12-82419029.html">
+<meta property="og:image" content="https://leiliu1990.github.io/go-reviews/2026-11-12-82419029.png">
+<meta property="og:image:width" content="1000">
+<meta property="og:image:height" content="525">
+<meta itemprop="image" content="https://leiliu1990.github.io/go-reviews/2026-11-12-82419029.png">
 <style>
-/* 弈客围棋直播室形制: 浅灰实用风, 黑白胜率条是标志元素 */
+/* 弈客围棋直播室形制: 浅灰实用风, 黑白胜率条是标志元素
+ *
+ * 文档开头那四行标签都是必须的, 且之前不能插任何注释:
+ *  - charset   产物会被当本地文件直接打开 (微信发文件那条路), 那时没有编码声明,
+ *              浏览器只能猜 —— 中文 Windows 会猜成 GBK, 中文全乱码。
+ *  - viewport  缺它时 iOS 按 980px 宽排版再缩到屏宽 (约 0.37 倍), 字小到没法看。
+ *              Artifact 平台会自带, 独立页面 (GitHub Pages / 本地) 不会。
+ *  - title / description / og:*  微信等 IM 的链接卡片靠它们 —— 爬虫不执行 JS,
+ *              看不到 canvas 画的棋盘。部分爬虫只扫前 1024 字节, 所以本段说明
+ *              放在这里而不是头部。og:url 与 og:image 由 publish.sh 发布时注入。
+ */
 :root {
   --page: #ECECEC;
   --card: #FFFFFF;
@@ -145,7 +150,7 @@ body { touch-action: manipulation; margin: 0; background: var(--page); color: va
 
 /* ── 棋盘 ── */
 /* 棋盘满宽 —— 手机上棋盘是主体, 不留左右边距 (.app 最宽 640px, 桌面端也刚好) */
-.boardwrap { padding: 10px 0 0; }
+.boardwrap { padding: 10px 0 0; position: relative; }
 .bshell { position: relative; width: 100%; aspect-ratio: 1; }
 #board { width: 100%; height: 100%; display: block; touch-action: manipulation; }
 
@@ -229,11 +234,23 @@ button.nav#next:active { background: var(--accent); }
 .rrow .sl.behind { color: var(--behind); }
 
 /* 试下条 */
+/* 试下/预览提示条: 浮在棋盘底沿, 不进文档流。
+   以前它夹在棋盘和走子键之间, 一出现就把下面整块内容推下去约 50px ——
+   指针悬在推荐列表第一行时, 那一行会被推离指针 -> mouseleave -> 条消失
+   -> 行弹回指针下 -> mouseenter, 两个画面无限互闪。绝对定位后显示与否
+   都不再触发 reflow, 这个回路就断了。 */
 .tbar {
-  display: flex; align-items: center; gap: 10px; margin: 10px 16px 0;
+  position: absolute; left: 10px; right: 10px; bottom: 6px; z-index: 3;
+  display: flex; align-items: center; gap: 10px;
   padding: 8px 11px; border-radius: 6px; background: var(--good-bg);
   border: 1px solid var(--good); font-family: var(--mono); font-size: 14px; color: var(--good);
+  box-shadow: 0 1px 8px rgba(0, 0, 0, .14);
+  /* 浮层盖在 canvas 上, 本体一律穿透, 否则棋盘底部那几路收不到 hover */
+  pointer-events: none;
 }
+.tbar button { pointer-events: auto; }
+/* 文案不许换行撑高 —— 高度一变又会盖住更多棋盘 */
+#tinfo { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .tbar[hidden] { display: none !important; }
 .tbar b { font-weight: 600; }
 .tbar button { margin-left: auto; }
@@ -328,11 +345,10 @@ footer a:hover { text-decoration: underline; }
 
   <div class="boardwrap">
     <div class="bshell"><canvas id="board"></canvas></div>
-  </div>
-
-  <div class="tbar" id="tbar" hidden>
-    <span id="tinfo"></span>
-    <button class="nav" id="texit">返回实战</button>
+    <div class="tbar" id="tbar" hidden>
+      <span id="tinfo"></span>
+      <button class="nav" id="texit">返回实战</button>
+    </div>
   </div>
 
   <div class="transport">

@@ -150,7 +150,7 @@ body { touch-action: manipulation; margin: 0; background: var(--page); color: va
 
 /* ── 棋盘 ── */
 /* 棋盘满宽 —— 手机上棋盘是主体, 不留左右边距 (.app 最宽 640px, 桌面端也刚好) */
-.boardwrap { padding: 10px 0 0; }
+.boardwrap { padding: 10px 0 0; position: relative; }
 .bshell { position: relative; width: 100%; aspect-ratio: 1; }
 #board { width: 100%; height: 100%; display: block; touch-action: manipulation; }
 
@@ -234,11 +234,23 @@ button.nav#next:active { background: var(--accent); }
 .rrow .sl.behind { color: var(--behind); }
 
 /* 试下条 */
+/* 试下/预览提示条: 浮在棋盘底沿, 不进文档流。
+   以前它夹在棋盘和走子键之间, 一出现就把下面整块内容推下去约 50px ——
+   指针悬在推荐列表第一行时, 那一行会被推离指针 -> mouseleave -> 条消失
+   -> 行弹回指针下 -> mouseenter, 两个画面无限互闪。绝对定位后显示与否
+   都不再触发 reflow, 这个回路就断了。 */
 .tbar {
-  display: flex; align-items: center; gap: 10px; margin: 10px 16px 0;
+  position: absolute; left: 10px; right: 10px; bottom: 6px; z-index: 3;
+  display: flex; align-items: center; gap: 10px;
   padding: 8px 11px; border-radius: 6px; background: var(--good-bg);
   border: 1px solid var(--good); font-family: var(--mono); font-size: 14px; color: var(--good);
+  box-shadow: 0 1px 8px rgba(0, 0, 0, .14);
+  /* 浮层盖在 canvas 上, 本体一律穿透, 否则棋盘底部那几路收不到 hover */
+  pointer-events: none;
 }
+.tbar button { pointer-events: auto; }
+/* 文案不许换行撑高 —— 高度一变又会盖住更多棋盘 */
+#tinfo { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .tbar[hidden] { display: none !important; }
 .tbar b { font-weight: 600; }
 .tbar button { margin-left: auto; }
@@ -333,11 +345,10 @@ footer a:hover { text-decoration: underline; }
 
   <div class="boardwrap">
     <div class="bshell"><canvas id="board"></canvas></div>
-  </div>
-
-  <div class="tbar" id="tbar" hidden>
-    <span id="tinfo"></span>
-    <button class="nav" id="texit">返回实战</button>
+    <div class="tbar" id="tbar" hidden>
+      <span id="tinfo"></span>
+      <button class="nav" id="texit">返回实战</button>
+    </div>
   </div>
 
   <div class="transport">
